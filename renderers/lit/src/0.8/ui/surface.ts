@@ -16,8 +16,7 @@
 
 import { html, css, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { SurfaceID, Surface as SurfaceState } from "../types/types";
-import { A2uiMessageProcessor } from "../data/model-processor.js";
+import { SurfaceID, Surface as SurfaceState, A2uiMessageProcessor } from "@a2ui/web_core";
 import { Root } from "./root.js";
 import { styleMap } from "lit/directives/style-map.js";
 

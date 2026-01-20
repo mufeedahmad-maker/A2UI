@@ -15,21 +15,23 @@
  */
 
 export * as Events from "./events/events.js";
-export * as Types from "./types/types.js";
-export * as Primitives from "./types/primitives.js";
-export * as Styles from "./styles/index.js";
-import * as Guards from "./data/guards.js";
-
+export * as Types from "@a2ui/web_core";
+import {
+  Primitives as CorePrimitives,
+  Styles as CoreStyles,
+  A2uiMessageProcessor,
+  Schemas as CoreSchemas,
+  Guards as CoreGuards,
+} from "@a2ui/web_core";
 import { create as createSignalA2uiMessageProcessor } from "./data/signal-model-processor.js";
-import { A2uiMessageProcessor } from "./data/model-processor.js";
-import A2UIClientEventMessage from "./schemas/server_to_client_with_standard_catalog.json" with { type: "json" };
+
+export { CorePrimitives as Primitives };
+export { CoreStyles as Styles };
 
 export const Data = {
   createSignalA2uiMessageProcessor,
   A2uiMessageProcessor,
-  Guards,
+  Guards: CoreGuards,
 };
 
-export const Schemas = {
-  A2UIClientEventMessage,
-};
+export const Schemas = CoreSchemas;

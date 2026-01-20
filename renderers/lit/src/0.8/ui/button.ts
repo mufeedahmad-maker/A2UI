@@ -19,7 +19,7 @@ import { customElement, property } from "lit/decorators.js";
 import { Root } from "./root.js";
 import { StateEvent } from "../events/events.js";
 import { classMap } from "lit/directives/class-map.js";
-import { Action } from "../types/components.js";
+import { Action } from "@a2ui/web_core";
 import { styleMap } from "lit/directives/style-map.js";
 import { structuralStyles } from "./styles.js";
 
