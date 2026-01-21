@@ -37,10 +37,8 @@ class MissingAPIKeyError(Exception):
     """Exception for missing API key."""
 
 
-@click.command()
-@click.option("--host", default="localhost")
-@click.option("--port", default=10002)
-def main(host, port):
+def run_server(host, port):
+    """Main server startup logic."""
     try:
         # Check for API key only if Vertex AI is not configured
         if not os.getenv("GOOGLE_GENAI_USE_VERTEXAI") == "TRUE":
@@ -89,7 +87,7 @@ def main(host, port):
 
         app.add_middleware(
             CORSMiddleware,
-            allow_origin_regex=r"http://localhost:\d+",
+            allow_origin_regex=r"http://localhost:\d+|http://0\.0\.0\.0:\d+|http://127\.0\.0\.1:\d+",
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
@@ -97,12 +95,102 @@ def main(host, port):
 
         app.mount("/static", StaticFiles(directory="images"), name="static")
 
-        uvicorn.run(app, host=host, port=port)
+        logger.info(f"Server configuration complete. Starting uvicorn on {host}:{port}")
+        uvicorn.run(
+            app,
+            host=host,
+            port=port,
+            log_level="info",
+            access_log=True,
+            reload=False,
+            workers=1
+        )
     except MissingAPIKeyError as e:
         logger.error(f"Error: {e}")
         exit(1)
     except Exception as e:
-        logger.error(f"An error occurred during server startup: {e}")
+        logger.error(f"An error occurred during server startup: {e}", exc_info=True)
+        exit(1)
+
+
+@click.command()
+@click.option("--host", default="localhost")
+@click.option("--port", default=10002)
+def main(host, port):
+    """CLI entry point."""
+    logger.info(f"main() called with host={host}, port={port}")
+    try:
+        # Check for API key only if Vertex AI is not configured
+        if not os.getenv("GOOGLE_GENAI_USE_VERTEXAI") == "TRUE":
+            if not os.getenv("GEMINI_API_KEY"):
+                raise MissingAPIKeyError(
+                    "GEMINI_API_KEY environment variable not set and GOOGLE_GENAI_USE_VERTEXAI is not TRUE."
+                )
+
+        capabilities = AgentCapabilities(
+            streaming=True,
+            extensions=[get_a2ui_agent_extension()],
+        )
+        skill = AgentSkill(
+            id="find_restaurants",
+            name="Find Restaurants Tool",
+            description="Helps find restaurants based on user criteria (e.g., cuisine, location).",
+            tags=["restaurant", "finder"],
+            examples=["Find me the top 10 chinese restaurants in the US"],
+        )
+
+        base_url = f"http://{host}:{port}"
+
+        agent_card = AgentCard(
+            name="Restaurant Agent",
+            description="This agent helps find restaurants based on user criteria.",
+            url=base_url,  # <-- Use base_url here
+            version="1.0.0",
+            default_input_modes=RestaurantAgent.SUPPORTED_CONTENT_TYPES,
+            default_output_modes=RestaurantAgent.SUPPORTED_CONTENT_TYPES,
+            capabilities=capabilities,
+            skills=[skill],
+        )
+
+        agent_executor = RestaurantAgentExecutor(base_url=base_url)
+
+        request_handler = DefaultRequestHandler(
+            agent_executor=agent_executor,
+            task_store=InMemoryTaskStore(),
+        )
+        server = A2AStarletteApplication(
+            agent_card=agent_card, http_handler=request_handler
+        )
+        import uvicorn
+
+        app = server.build()
+
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origin_regex=r"http://.*:\d+",
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+        app.mount("/static", StaticFiles(directory="images"), name="static")
+
+        logger.info(f"Server configuration complete. Starting uvicorn on {host}:{port}")
+        
+        # Use uvicorn.run which handles everything
+        uvicorn.run(
+            app, 
+            host=host, 
+            port=port, 
+            log_level="info",
+            access_log=True
+        )
+        
+    except MissingAPIKeyError as e:
+        logger.error(f"Error: {e}")
+        exit(1)
+    except Exception as e:
+        logger.error(f"An error occurred during server startup: {e}", exc_info=True)
         exit(1)
 
 

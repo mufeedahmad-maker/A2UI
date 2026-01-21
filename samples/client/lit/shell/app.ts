@@ -407,8 +407,7 @@ export class A2UILayoutEditor extends SignalWatcher(LitElement) {
     try {
       this.#requesting = true;
       this.#startLoadingAnimation();
-      const response = this.#a2uiClient.send(message);
-      await response;
+      const response = await this.#a2uiClient.send(message);
       this.#requesting = false;
       this.#stopLoadingAnimation();
 

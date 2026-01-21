@@ -30,7 +30,7 @@
   },
   "wireit": {
     "copy-spec": {
-      "command": "mkdir -p src/0.8/schemas && cp ../../specification/v0_8/json/*.json src/0.8/schemas",
+      "command": "node -e \"const fs = require('fs'); const path = require('path'); const dir = 'src/0.8/schemas'; if (!fs.existsSync(dir)) fs.mkdirSync(dir, {recursive: true}); const srcDir = '../../specification/v0_8/json'; fs.readdirSync(srcDir).filter(f => f.endsWith('.json')).forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(dir, f)));\"",
       "files": [
         "../../specification/v0_8/json/*.json"
       ],
